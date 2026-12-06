@@ -9,7 +9,16 @@
 
       onMounted(async function () {
         try {
-          data.value = await GlassApi.overview();
+          const base = await GlassApi.overview();
+          const curves = await Promise.all(
+            (base.runs || []).map(function (r) {
+              return GlassApi.anneal.curveSummary(r.id).then(function (s) {
+                return { run: r, curve: s };
+              });
+            })
+          );
+          base.curves = curves;
+          data.value = base;
         } catch (e) {
           err.value = e.message;
         }
@@ -44,6 +53,62 @@
                   ["窑位数", (d.shipping.slots || []).length],
                 ]),
               ]),
+          d && d.curves && d.curves.length
+            ? h("div", { class: "card" }, [
+                h("h3", {}, "机次曲线完整性"),
+                h(
+                  "table",
+                  { class: "data" },
+                  h("thead", {}, [
+                    h("tr", {}, [
+                      h("th", {}, "机次"),
+                      h("th", {}, "曲线"),
+                      h("th", {}, "完整段"),
+                      h("th", {}, "断点段"),
+                      h("th", {}, "窑志"),
+                    ]),
+                  ]),
+                  h(
+                    "tbody",
+                    {},
+                    d.curves.map(function (c) {
+                      const run = c.run;
+                      const curve = c.curve;
+                      const gap = (curve.gap_segments || []).length > 0 || !curve.curve_complete;
+                      return h("tr", { key: run.id, class: gap ? "row-gap" : "" }, [
+                        h("td", {}, run.run_code),
+                        h(
+                          "td",
+                          {},
+                          curve.curve_complete
+                            ? h("span", { class: "badge ok" }, "连续完整")
+                            : h("span", { class: "badge err" }, "有断点")
+                        ),
+                        h("td", {}, curve.complete_segments + " / " + curve.segments.length),
+                        h(
+                          "td",
+                          {},
+                          (curve.gap_segments || []).length
+                            ? curve.gap_segments
+                                .map(function (g) {
+                                  return "第" + g.segment_no + "段断于" + (g.broken_at_minute != null ? g.broken_at_minute : 28) + "分";
+                                })
+                                .join("；")
+                            : "—"
+                        ),
+                        h(
+                          "td",
+                          {},
+                          curve.kiln_log_ready
+                            ? h("span", { class: "badge ok" }, "无断点入志")
+                            : h("span", { class: "badge warn" }, "未完整入志")
+                        ),
+                      ]);
+                    })
+                  )
+                ),
+              ])
+            : null,
         ]);
       };
 

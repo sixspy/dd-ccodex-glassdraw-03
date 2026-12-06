@@ -23,6 +23,10 @@ app = FastAPI(title="玻璃拉管退火台", version="1.0.0")
 @app.on_event("startup")
 def on_startup() -> None:
     init_database()
+    # 启动即清账：历史上把断点段错记进窑志的行，一律撤回。
+    from backend.anneal.service import reconcile_gap_logs
+
+    reconcile_gap_logs()
 
 
 @app.get("/api/health")

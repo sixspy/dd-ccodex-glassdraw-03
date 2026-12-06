@@ -42,9 +42,13 @@ class OccupyBody(BaseModel):
 
 
 @router.get("/lots")
-def lots(status: str | None = None, authorization: str | None = Header(default=None)) -> dict:
+def lots(
+    status: str | None = None,
+    run_id: int | None = None,
+    authorization: str | None = Header(default=None),
+) -> dict:
     _require_session(authorization)
-    return {"items": ship_svc.list_lots(status)}
+    return {"items": ship_svc.list_lots(status, run_id)}
 
 
 @router.post("/lots")

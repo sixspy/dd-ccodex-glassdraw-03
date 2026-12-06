@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
+from backend.anneal import service as anneal_svc
 from backend.db.connection import UTC_FMT, fetch_all, fetch_one, get_connection
 from backend.stubs.registry import run_cut_checks
 
@@ -10,7 +11,7 @@ def _utc_now() -> str:
     return datetime.now(timezone.utc).strftime(UTC_FMT)
 
 
-def list_lots(status: str | None = None) -> list[dict[str, Any]]:
+def list_lots(status: str | None = None, run_id: int | None = None) -> list[dict[str, Any]]:
     conn = get_connection()
     try:
         sql = """
@@ -19,11 +20,28 @@ def list_lots(status: str | None = None) -> list[dict[str, Any]]:
         LEFT JOIN kiln_slots s ON s.id = l.slot_id
         LEFT JOIN furnace_runs r ON r.id = l.run_id
         """
+        clauses: list[str] = []
+        params: list[Any] = []
         if status:
-            return fetch_all(conn, sql + " WHERE l.ship_status = ? ORDER BY l.id DESC", (status,))
-        return fetch_all(conn, sql + " ORDER BY l.id DESC LIMIT 200")
+            clauses.append("l.ship_status = ?")
+            params.append(status)
+        if run_id is not None:
+            clauses.append("l.run_id = ?")
+            params.append(run_id)
+        where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
+        rows = fetch_all(conn, sql + where + " ORDER BY l.id DESC LIMIT 200", tuple(params))
     finally:
         conn.close()
+    for row in rows:
+        row["kiln_log_ready"] = _kiln_log_ready(row.get("run_id"))
+    return rows
+
+
+def _kiln_log_ready(run_id: int | None) -> bool:
+    """出窑侧引用窑志前必须确认该机次曲线无断点、且所有段都已入志。"""
+    if run_id is None:
+        return False
+    return bool(anneal_svc.run_curve_summary(int(run_id)).get("kiln_log_ready"))
 
 
 def list_slots() -> list[dict[str, Any]]:
@@ -102,6 +120,8 @@ def apply_pass_stamp(lot_id: int, stress_mpa: float, stamper_id: int) -> dict[st
     lot = _get_lot(lot_id)
     if not lot:
         return {"ok": False, "reason": "批次不存在"}
+    if not _kiln_log_ready(lot.get("run_id")):
+        return {"ok": False, "reason": "退火曲线断点禁记入正式窑志"}
     gauge_pending = fetch_one(
         get_connection(),
         "SELECT COUNT(*) AS c FROM wall_gauges WHERE sample_returned = 0",
@@ -138,6 +158,8 @@ def record_stress_check(lot_id: int, stress_mpa: float) -> dict[str, Any]:
     lot = _get_lot(lot_id)
     if not lot:
         return {"ok": False, "reason": "批次不存在"}
+    if not _kiln_log_ready(lot.get("run_id")):
+        return {"ok": False, "reason": "退火曲线断点禁记入正式窑志：窑志未补齐，应力快测禁行"}
     if not lot.get("stamp_applied") and stress_mpa > 0:
         cuts = run_cut_checks("ship_stamp", {"stamp_applied": 0})
         if any(c.get("block") for c in cuts):

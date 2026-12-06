@@ -27,18 +27,47 @@ CREATE TABLE IF NOT EXISTS furnace_runs (
     FOREIGN KEY (operator_id) REFERENCES users(id)
 );
 
+-- 断点曲线的核心三格（保温分钟 / 设定温度 / 降温速率）允许为空：
+-- 缺任一格即视为断点，不能用上一段速率补空档。
 CREATE TABLE IF NOT EXISTS anneal_curves (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     run_id INTEGER NOT NULL,
     segment_no INTEGER NOT NULL,
-    hold_minutes INTEGER NOT NULL,
-    setpoint_celsius REAL NOT NULL,
-    cool_rate_c_per_min REAL NOT NULL,
+    hold_minutes INTEGER,
+    setpoint_celsius REAL,
+    cool_rate_c_per_min REAL,
+    broken_at_minute INTEGER,
     segment_status TEXT NOT NULL DEFAULT 'pending',
-  fan_feedback_ok INTEGER NOT NULL DEFAULT 1,
+    fan_feedback_ok INTEGER NOT NULL DEFAULT 1,
     logged_to_kiln INTEGER NOT NULL DEFAULT 0,
     UNIQUE(run_id, segment_no),
     FOREIGN KEY (run_id) REFERENCES furnace_runs(id)
+);
+
+-- 正式窑志：只有曲线三格齐全、无断点的段才允许落行。
+CREATE TABLE IF NOT EXISTS anneal_kiln_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id INTEGER NOT NULL,
+    segment_id INTEGER NOT NULL UNIQUE,
+    segment_no INTEGER NOT NULL,
+    hold_minutes INTEGER NOT NULL,
+    setpoint_celsius REAL NOT NULL,
+    cool_rate_c_per_min REAL NOT NULL,
+    logged_at TEXT NOT NULL,
+    logged_by INTEGER,
+    FOREIGN KEY (run_id) REFERENCES furnace_runs(id),
+    FOREIGN KEY (segment_id) REFERENCES anneal_curves(id)
+);
+
+-- 编年审计：入志留痕。断点段的入志记为无效，不得计入“无断点入志”。
+CREATE TABLE IF NOT EXISTS chronicle_entries (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    entity_type TEXT NOT NULL,
+    entity_id INTEGER NOT NULL,
+    action TEXT NOT NULL,
+    detail TEXT NOT NULL,
+    valid INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS wall_gauges (
@@ -131,6 +160,8 @@ TABLE_NAMES = [
     "users",
     "furnace_runs",
     "anneal_curves",
+    "anneal_kiln_log",
+    "chronicle_entries",
     "wall_gauges",
     "kiln_slots",
     "ship_lots",

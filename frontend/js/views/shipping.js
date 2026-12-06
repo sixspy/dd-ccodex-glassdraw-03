@@ -99,20 +99,43 @@
                   h("th", {}, "出窑"),
                   h("th", {}, "应力"),
                   h("th", {}, "合格章"),
-                  h("th", {}, "状态"),
+                  h("th", {}, "窑志"),
+                  h("th", {}, "操作"),
                 ]),
               ]),
               h(
                 "tbody",
                 {},
                 lots.value.map(function (l) {
-                  return h("tr", { key: l.id }, [
+                  return h("tr", { key: l.id, class: l.kiln_log_ready === false ? "row-gap" : "" }, [
                     h("td", {}, l.lot_code),
                     h("td", {}, l.in_tube_count),
                     h("td", {}, l.out_tube_count != null ? l.out_tube_count : "—"),
                     h("td", {}, l.stress_checked ? "已检" : "未检"),
                     h("td", {}, l.stamp_applied ? "已盖" : "未盖"),
-                    h("td", {}, l.ship_status),
+                    h(
+                      "td",
+                      {},
+                      l.kiln_log_ready === false
+                        ? h("span", { class: "badge err" }, "窑志有断点·禁放行")
+                        : h("span", { class: "badge ok" }, "窑志无断点")
+                    ),
+                    h(
+                      "td",
+                      {},
+                      h(
+                        "button",
+                        {
+                          class: "secondary",
+                          disabled: l.kiln_log_ready === false,
+                          onClick: function () {
+                            selectedId.value = l.id;
+                            doStamp();
+                          },
+                        },
+                        l.kiln_log_ready === false ? "禁盖" : "盖章"
+                      )
+                    ),
                   ]);
                 })
               )

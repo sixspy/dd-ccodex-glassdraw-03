@@ -79,8 +79,19 @@
           method: "POST",
         });
       },
+      kilnLog(segmentId) {
+        return request("/api/v1/anneal/segments/" + segmentId + "/kiln-log", {
+          method: "POST",
+        });
+      },
       stats() {
         return request("/api/v1/anneal/stats");
+      },
+      curveSummary(runId) {
+        return request("/api/v1/anneal/runs/" + runId + "/curve-summary");
+      },
+      chronicle(limit) {
+        return request("/api/v1/anneal/chronicle" + (limit ? "?limit=" + limit : ""));
       },
     },
     gauges: {
@@ -144,12 +155,14 @@
         api.anneal.stats(),
         api.gauges.summary(),
         api.shipping.stats(),
+        api.furnace.runs(),
       ]).then(function (parts) {
         return {
           furnace: parts[0],
           anneal: parts[1],
           gauges: parts[2],
           shipping: parts[3],
+          runs: parts[4].items || [],
         };
       });
     },

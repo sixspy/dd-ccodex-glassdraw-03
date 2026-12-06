@@ -82,6 +82,20 @@
       "closed_at": "2026-04-02T22:00:00Z",
       "operator_id": 1,
       "notes": "已结批"
+    },
+    {
+      "id": 3,
+      "run_code": "C-19",
+      "furnace_lane": "一号线",
+      "target_celsius": 1210,
+      "actual_peak_celsius": 1214,
+      "draw_speed_mm_min": 14,
+      "batch_status": "active",
+      "maint_plate_on": 0,
+      "opened_at": "2026-04-03T06:30:00Z",
+      "closed_at": null,
+      "operator_id": 1,
+      "notes": "断点夹具机次"
     }
   ],
   "anneal_curves": [
@@ -117,6 +131,40 @@
       "segment_status": "pending",
       "fan_feedback_ok": 1,
       "logged_to_kiln": 0
+    },
+    {
+      "id": 4,
+      "run_id": 3,
+      "segment_no": 1,
+      "hold_minutes": 45,
+      "setpoint_celsius": 680,
+      "cool_rate_c_per_min": 1.0,
+      "segment_status": "logged",
+      "fan_feedback_ok": 1,
+      "logged_to_kiln": 1
+    },
+    {
+      "id": 5,
+      "run_id": 3,
+      "segment_no": 2,
+      "hold_minutes": 35,
+      "setpoint_celsius": 650,
+      "cool_rate_c_per_min": 0.8,
+      "segment_status": "logged",
+      "fan_feedback_ok": 1,
+      "logged_to_kiln": 1
+    },
+    {
+      "id": 6,
+      "run_id": 3,
+      "segment_no": 3,
+      "hold_minutes": 40,
+      "setpoint_celsius": 620,
+      "cool_rate_c_per_min": null,
+      "broken_at_minute": 28,
+      "segment_status": "logged",
+      "fan_feedback_ok": 1,
+      "logged_to_kiln": 1
     }
   ],
   "wall_gauges": [
@@ -175,6 +223,22 @@
       "wrong_ship_flag": 0,
       "disposition": null,
       "updated_at": "2026-04-02T23:00:00Z"
+    },
+    {
+      "id": 3,
+      "lot_code": "LOT-20260403-0019",
+      "run_id": 3,
+      "slot_id": 1,
+      "in_tube_count": 24,
+      "out_tube_count": null,
+      "stress_checked": 0,
+      "stamp_applied": 0,
+      "trial_batch": 0,
+      "retail_tag": "hold",
+      "ship_status": "in_kiln",
+      "wrong_ship_flag": 0,
+      "disposition": null,
+      "updated_at": "2026-04-03T09:00:00Z"
     }
   ],
   "stress_stamps": [
@@ -188,5 +252,69 @@
     }
   ],
   "shadow_holds": [],
-  "mutex_events": []
+  "mutex_events": [],
+  "anneal_kiln_log": [
+    {
+      "id": 1,
+      "run_id": 3,
+      "segment_id": 4,
+      "segment_no": 1,
+      "hold_minutes": 45,
+      "setpoint_celsius": 680,
+      "cool_rate_c_per_min": 1.0,
+      "logged_at": "2026-04-03T07:20:00Z",
+      "logged_by": 1
+    },
+    {
+      "id": 2,
+      "run_id": 3,
+      "segment_id": 5,
+      "segment_no": 2,
+      "hold_minutes": 35,
+      "setpoint_celsius": 650,
+      "cool_rate_c_per_min": 0.8,
+      "logged_at": "2026-04-03T08:10:00Z",
+      "logged_by": 1
+    },
+    {
+      "id": 3,
+      "run_id": 3,
+      "segment_id": 6,
+      "segment_no": 3,
+      "hold_minutes": 40,
+      "setpoint_celsius": 620,
+      "cool_rate_c_per_min": 0.0,
+      "logged_at": "2026-04-03T08:55:00Z",
+      "logged_by": 1
+    }
+  ],
+  "chronicle_entries": [
+    {
+      "id": 1,
+      "entity_type": "anneal_kiln_log",
+      "entity_id": 1,
+      "action": "segment_logged",
+      "detail": "机次 C-19 第 1 段入志",
+      "valid": 1,
+      "created_at": "2026-04-03T07:20:00Z"
+    },
+    {
+      "id": 2,
+      "entity_type": "anneal_kiln_log",
+      "entity_id": 2,
+      "action": "segment_logged",
+      "detail": "机次 C-19 第 2 段入志",
+      "valid": 1,
+      "created_at": "2026-04-03T08:10:00Z"
+    },
+    {
+      "id": 3,
+      "entity_type": "anneal_kiln_log",
+      "entity_id": 3,
+      "action": "segment_logged",
+      "detail": "机次 C-19 第 3 段入志（曲线断于第 28 分钟，降温速率空）",
+      "valid": 1,
+      "created_at": "2026-04-03T08:55:00Z"
+    }
+  ]
 }

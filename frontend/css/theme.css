@@ -192,6 +192,11 @@ table.data th {
   color: #922b21;
 }
 
+tr.row-gap td {
+  background: #fff5f4;
+  border-top: 1px solid #f3b7b0;
+}
+
 .wizard-steps {
   display: flex;
   gap: 0.5rem;

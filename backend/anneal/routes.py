@@ -3,6 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, Field
 
+from backend.anneal import chronicle
 from backend.anneal import service as anneal_svc
 from backend.identity.routes import _require_session
 
@@ -11,9 +12,11 @@ router = APIRouter(prefix="/anneal", tags=["anneal"])
 
 class SegmentBody(BaseModel):
     segment_no: int = Field(ge=1, le=20)
-    hold_minutes: int = Field(ge=1, le=600)
-    setpoint_celsius: float
-    cool_rate_c_per_min: float = Field(gt=0, le=5)
+    # 三格允许为空：断点曲线必须能如实落库，缺一格即为断点。
+    hold_minutes: int | None = Field(default=None, ge=1, le=600)
+    setpoint_celsius: float | None = None
+    cool_rate_c_per_min: float | None = Field(default=None, gt=0, le=5)
+    broken_at_minute: int | None = Field(default=None, ge=0, le=600)
     segment_status: str = "pending"
     fan_feedback_ok: int = 1
 
@@ -52,6 +55,18 @@ def kiln_log(segment_id: int, authorization: str | None = Header(default=None)) 
     if not result.get("ok"):
         raise HTTPException(status_code=400, detail=result.get("reason") or result.get("cuts"))
     return result
+
+
+@router.get("/runs/{run_id}/curve-summary")
+def run_curve_summary(run_id: int, authorization: str | None = Header(default=None)) -> dict:
+    _require_session(authorization)
+    return anneal_svc.run_curve_summary(run_id)
+
+
+@router.get("/chronicle")
+def chronicle_timeline(limit: int = 50, authorization: str | None = Header(default=None)) -> dict:
+    _require_session(authorization)
+    return {"items": chronicle.timeline(limit)}
 
 
 @router.get("/stats")
